@@ -78,6 +78,34 @@ Five classical operations, in order:
 | Saturation | HSV S-channel ×1.18 | Rich but not radioactive. |
 | Sharpening | Unsharp mask (σ=1.5, amount 0.6) | Final crispness. |
 
+## Window-aware enhancement (two branches)
+
+**Script:** `scripts/window_enhance.py`
+
+Each detected window region is classified by how much real detail is
+recoverable from the darkest bracket, then routed to one of two branches:
+
+| Branch | When | What it does |
+|---|---|---|
+| **Real pull + natural color** | View detail exists behind the window | Pulls detail from the dark bracket, then selectively lifts sky (blue), foliage (green), and adds clarity — natural, grounded in real data. |
+| **Synthetic sky** | Window is fully blown (no recoverable detail) | Fills a believable procedural sky (blue gradient + soft clouds). A *controlled* fill — it never invents scenery (trees/water/mountains) that wasn't there. |
+
+The split is deliberate and follows real-estate practice: enhancing a real
+view is safe; **inventing a view that doesn't exist is misrepresentation**
+(a legal risk, not just an aesthetic one). So the "hallucination" path is
+limited to a generic sky, nothing more.
+
+Window detection is currently luminosity + connected-components (training-free,
+no downloads). `detect_window_regions()` is isolated so it can be swapped for a
+SegFormer / ADE20K `windowpane` semantic mask in production without touching
+the rest of the pipeline — that upgrade also yields sky/tree/water sub-masks
+for free.
+
+```bash
+python3 scripts/window_enhance.py     # → window_output/window_final.jpg + debug overlay
+python3 scripts/demo_synth_window.py  # → window_output/synth_demo.jpg (forces synth branch)
+```
+
 ## Level 3 — Deep learning merge (SAFNet)
 
 **Script:** `scripts/level3_safnet.py` · Uses [SAFNet (ECCV 2024)](https://github.com/ltkong218/SAFNet) with pretrained weights, CPU inference — no training.
